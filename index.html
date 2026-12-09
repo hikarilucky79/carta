@@ -21,6 +21,9 @@
       --envelope-side: #E4DBC9;
       --envelope-bottom: #EAE2D2;
       --paper-main: #F4EFE6;
+      --paper-rank1: #EFEAE0;
+      --paper-rank2: #EAE4D8;
+      --paper-rank3: #E4DDD0;
       --ink: #262320;
       --ink-muted: #5F584F;
       --burgundy: #6B1D1D;
@@ -32,21 +35,19 @@
       --font-hand: 'La Belle Aurore', cursive;
       --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
+      /* Cached static SVG data-URI cotton & desk grain tiles (zero live filter repaints) */
+      --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+      --desk-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23d)' opacity='0.055'/%3E%3C/svg%3E");
+
       /* Custom inertia timing curves (zero linear / ease defaults) */
       --ease-paper: cubic-bezier(0.22, 1, 0.36, 1);
       --ease-glide: cubic-bezier(0.38, 0.04, 0.22, 1);
       --ease-tactile: cubic-bezier(0.22, 1.18, 0.36, 1);
       --ease-breath: cubic-bezier(0.45, 0.05, 0.55, 0.95);
 
-      /* Dynamic lamp light & +/-2.5deg reactive 3D tilt */
-      --light-x: 50%;
-      --light-y: 42%;
+      /* GPU-only reactive 3D tilt variables */
       --tilt-x: 0deg;
       --tilt-y: 0deg;
-      --wax-lx: 38%;
-      --wax-ly: 32%;
-      --env-sx: 0px;
-      --env-sy: 14px;
     }
 
     *,
@@ -71,20 +72,7 @@
       position: relative;
       background-color: var(--desk-base);
       background-image:
-        repeating-linear-gradient(
-          92deg,
-          rgba(255, 248, 236, 0.012) 0px,
-          rgba(255, 248, 236, 0.012) 1px,
-          transparent 1px,
-          transparent 3px
-        ),
-        repeating-linear-gradient(
-          2deg,
-          rgba(0, 0, 0, 0.11) 0px,
-          rgba(0, 0, 0, 0.11) 1px,
-          transparent 1px,
-          transparent 4px
-        ),
+        var(--desk-grain),
         linear-gradient(180deg, var(--desk-mid) 0%, var(--desk-base) 100%);
       color: var(--ink);
       font-family: var(--font-serif);
@@ -103,15 +91,13 @@
       border: 0;
     }
 
-    /* Ambient lamp vignette with 8s calm idle breathing */
+    /* Static pre-painted focal lamp vignette with GPU opacity-only idle breathing */
     @keyframes lamp-breathe {
       0%, 100% {
-        opacity: 0.90;
-        transform: scale(1);
+        opacity: 0.9;
       }
       50% {
         opacity: 1;
-        transform: scale(1.025);
       }
     }
 
@@ -120,50 +106,21 @@
       inset: 0;
       pointer-events: none;
       z-index: 0;
-      transform-origin: var(--light-x) var(--light-y);
       background: radial-gradient(
-        ellipse 74% 62% at var(--light-x) var(--light-y),
-        rgba(84, 66, 48, 0.44) 0%,
+        ellipse 74% 62% at 50% 42%,
+        rgba(84, 66, 48, 0.42) 0%,
         rgba(28, 27, 26, 0.45) 52%,
         rgba(10, 9, 8, 0.9) 100%
       );
       animation: lamp-breathe 8s var(--ease-breath) infinite;
     }
 
-    /* Fixed desk surface micro-grain */
-    .desk-grain {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      opacity: 0.07;
-      z-index: 1;
-    }
-
-    /* Hidden SVG filter definitions */
-    .svg-defs {
-      position: absolute;
-      width: 0;
-      height: 0;
-      overflow: hidden;
-      pointer-events: none;
+    body.is-reading .desk-light {
+      animation-play-state: paused;
     }
 
     [hidden] {
       display: none !important;
-    }
-
-    /* Shared tactile cotton fiber layer */
-    .paper-fiber {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      opacity: 0.24;
-      mix-blend-mode: multiply;
-      z-index: 1;
     }
 
     /* =====================================================================
@@ -197,7 +154,6 @@
       transition:
         transform 1050ms var(--ease-paper),
         opacity 960ms var(--ease-paper);
-      will-change: transform, opacity;
     }
 
     #cover.is-leaving #envelope-stage {
@@ -215,16 +171,13 @@
       transform-style: preserve-3d;
       transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
       box-shadow:
-        0 2px 4px rgba(0, 0, 0, 0.44),
-        var(--env-sx) var(--env-sy) 34px rgba(0, 0, 0, 0.44),
-        0 34px 72px -10px rgba(0, 0, 0, 0.72);
+        0 4px 10px rgba(0, 0, 0, 0.44),
+        0 24px 48px -10px rgba(0, 0, 0, 0.68);
     }
 
     #cover.is-opening .envelope {
       transform: rotateX(0deg) rotateY(0deg);
-      transition:
-        transform 520ms var(--ease-paper),
-        box-shadow 520ms var(--ease-paper);
+      transition: transform 520ms var(--ease-paper);
     }
 
     /* Shaded recessed pocket interior revealed in Act 2 */
@@ -234,17 +187,16 @@
       z-index: 1;
       border-radius: 2px;
       overflow: hidden;
-      background: linear-gradient(180deg, #BCAE96 0%, var(--envelope-interior) 34%, #DDD4C2 100%);
+      background-color: var(--envelope-interior);
+      background-image:
+        var(--paper-grain),
+        linear-gradient(180deg, #BCAE96 0%, var(--envelope-interior) 34%, #DDD4C2 100%);
       box-shadow:
-        inset 0 14px 26px rgba(20, 14, 10, 0.34),
+        inset 0 12px 22px rgba(20, 14, 10, 0.28),
         inset 0 0 0 1px rgba(105, 88, 68, 0.16);
     }
 
-    .envelope-interior .paper-fiber {
-      opacity: 0.3;
-    }
-
-    /* Act 3: Letter resting inside pocket that slides upward (-40%) */
+    /* Act 3: Letter resting inside pocket that slides upward (-36%) */
     .envelope-letter-slot {
       position: absolute;
       inset: 0;
@@ -261,15 +213,15 @@
       height: 86%;
       padding: 1.25rem 1.5rem;
       background-color: var(--paper-main);
+      background-image: var(--paper-grain);
       border-radius: 1px;
       overflow: hidden;
       transform: translateY(16%);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.62),
         inset 0 0 0 1px rgba(105, 88, 68, 0.14),
-        0 4px 14px rgba(20, 14, 10, 0.22);
+        0 4px 12px rgba(20, 14, 10, 0.22);
       transition: transform 820ms var(--ease-glide);
-      will-change: transform;
     }
 
     #cover.is-extracting .envelope-letter-preview {
@@ -319,61 +271,47 @@
       overflow: hidden;
       border-radius: 2px;
       pointer-events: none;
-      background-color: transparent;
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.55),
         inset 0 0 0 1px rgba(105, 88, 68, 0.16);
     }
 
-    .envelope-body > .paper-fiber {
-      z-index: 4;
-    }
-
-    .envelope-flap-left-wrap,
-    .envelope-flap-right-wrap,
-    .envelope-flap-bottom-wrap {
+    .envelope-flap-left,
+    .envelope-flap-right,
+    .envelope-flap-bottom {
       position: absolute;
       inset: 0;
       pointer-events: none;
     }
 
-    .envelope-flap-left-wrap {
-      z-index: 2;
-      filter: drop-shadow(1px 0 2px rgba(42, 32, 22, 0.14));
-    }
-
-    .envelope-flap-right-wrap {
-      z-index: 2;
-      filter: drop-shadow(-1px 0 2px rgba(42, 32, 22, 0.14));
-    }
-
-    .envelope-flap-bottom-wrap {
-      z-index: 3;
-      filter: drop-shadow(0 -2px 4px rgba(42, 32, 22, 0.18));
-    }
-
     .envelope-flap-left {
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(105deg, var(--envelope-side) 0%, #ECE4D4 65%);
+      z-index: 2;
+      background-color: var(--envelope-side);
+      background-image:
+        var(--paper-grain),
+        linear-gradient(105deg, var(--envelope-side) 0%, #ECE4D4 65%, rgba(82, 66, 46, 0.12) 100%);
       clip-path: polygon(0 0, 52% 52%, 0 100%);
     }
 
     .envelope-flap-right {
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(255deg, var(--envelope-side) 0%, #ECE4D4 65%);
+      z-index: 2;
+      background-color: var(--envelope-side);
+      background-image:
+        var(--paper-grain),
+        linear-gradient(255deg, var(--envelope-side) 0%, #ECE4D4 65%, rgba(82, 66, 46, 0.12) 100%);
       clip-path: polygon(100% 0, 48% 52%, 100% 100%);
     }
 
     .envelope-flap-bottom {
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(180deg, #EFE8DA 0%, var(--envelope-bottom) 100%);
+      z-index: 3;
+      background-color: var(--envelope-bottom);
+      background-image:
+        var(--paper-grain),
+        linear-gradient(180deg, rgba(255, 253, 248, 0.35) 0%, #EFE8DA 12%, var(--envelope-bottom) 100%);
       clip-path: polygon(0 100%, 44% 44%, 56% 44%, 100% 100%);
     }
 
-    /* Act 2 (250ms -> 950ms): Top flap rotates 180deg and switches z-index at 90deg */
+    /* Act 2 (320ms -> 1220ms): Top flap rotates 180deg and switches z-index at 90deg */
     @keyframes flap-open-3d {
       0% {
         transform: rotateX(0deg);
@@ -416,7 +354,10 @@
 
     .envelope-flap-front {
       clip-path: polygon(0 0, 100% 0, 54% 94%, 50% 100%, 46% 94%);
-      background: linear-gradient(180deg, #F1EBDD 0%, var(--envelope-flap) 78%, #E3DAC8 100%);
+      background-color: var(--envelope-flap);
+      background-image:
+        var(--paper-grain),
+        linear-gradient(180deg, #F1EBDD 0%, var(--envelope-flap) 78%, #DFD5C2 100%);
     }
 
     .envelope-flap-front::before {
@@ -433,13 +374,10 @@
     .envelope-flap-back {
       clip-path: polygon(0 100%, 100% 100%, 54% 6%, 50% 0, 46% 6%);
       transform: rotateX(180deg);
-      background: linear-gradient(0deg, #CFC4AF 0%, var(--envelope-lining) 42%, #E8E0D0 100%);
-    }
-
-    .envelope-flap-front .paper-fiber,
-    .envelope-flap-back .paper-fiber {
-      opacity: 0.22;
-      z-index: 2;
+      background-color: var(--envelope-lining);
+      background-image:
+        var(--paper-grain),
+        linear-gradient(0deg, #CFC4AF 0%, var(--envelope-lining) 42%, #E8E0D0 100%);
     }
 
     /* Envelope metadata on front of top flap */
@@ -462,7 +400,6 @@
       letter-spacing: 0.22em;
       color: var(--ink-muted);
       text-transform: uppercase;
-      mix-blend-mode: multiply;
     }
 
     .cover-dedication {
@@ -473,10 +410,9 @@
       line-height: 1.2;
       letter-spacing: -0.01em;
       color: var(--ink);
-      mix-blend-mode: multiply;
     }
 
-    /* Idle glint & Act 1 (0ms -> 350ms): Interactive Embossed Burgundy Wax Seal */
+    /* Idle glint & Act 1 (0ms -> 520ms): Interactive Embossed Burgundy Wax Seal */
     @keyframes wax-glint-sweep {
       0% {
         transform: translate(-130%, -30%) rotate(28deg);
@@ -499,12 +435,12 @@
       0% {
         transform: translate(-50%, -50%) translateZ(6px) scale(1.02);
         opacity: 1;
-        filter: blur(0px) drop-shadow(0 2px 4px rgba(24, 10, 10, 0.45));
+        filter: blur(0px);
       }
       26% {
         transform: translate(-50%, -50%) translateZ(2px) scale(0.95);
         opacity: 1;
-        filter: blur(0px) brightness(1.06) drop-shadow(0 1px 2px rgba(24, 10, 10, 0.35));
+        filter: blur(0px) brightness(1.06);
       }
       100% {
         transform: translate(-50%, -50%) translateZ(10px) scale(1.1);
@@ -528,9 +464,7 @@
       background: transparent;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
-      filter:
-        drop-shadow(0 2px 3px rgba(24, 10, 10, 0.45))
-        drop-shadow(0 7px 12px rgba(20, 10, 8, 0.34));
+      filter: drop-shadow(0 5px 10px rgba(20, 8, 8, 0.42));
       transition:
         transform 380ms var(--ease-tactile),
         filter 380ms var(--ease-tactile),
@@ -545,9 +479,7 @@
 
     .wax-seal-btn:hover {
       transform: translate(-50%, -52%) translateZ(8px) scale(1.06);
-      filter:
-        drop-shadow(0 5px 7px rgba(18, 6, 6, 0.56))
-        drop-shadow(0 16px 26px rgba(12, 4, 4, 0.48));
+      filter: drop-shadow(0 10px 18px rgba(14, 4, 4, 0.54));
     }
 
     .wax-seal-btn:active {
@@ -558,22 +490,6 @@
       outline: 2px solid var(--paper-main);
       outline-offset: 4px;
       box-shadow: 0 0 0 4px rgba(107, 29, 29, 0.72);
-    }
-
-    .wax-light-sheen {
-      position: absolute;
-      inset: 4px;
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 2;
-      mix-blend-mode: screen;
-      background: radial-gradient(
-        circle at var(--wax-lx) var(--wax-ly),
-        rgba(255, 236, 226, 0.34) 0%,
-        rgba(255, 214, 198, 0.1) 36%,
-        transparent 66%
-      );
-      transition: opacity 280ms var(--ease-paper);
     }
 
     .wax-glint-wrap {
@@ -597,7 +513,6 @@
         rgba(255, 240, 232, 0.34) 50%,
         transparent 100%
       );
-      mix-blend-mode: screen;
       animation: wax-glint-sweep 6.5s var(--ease-paper) infinite;
     }
 
@@ -713,23 +628,21 @@
     .sheet {
       position: absolute;
       inset: 0;
-      isolation: isolate;
       background-color: var(--paper-main);
+      background-image:
+        var(--paper-grain),
+        linear-gradient(175deg, rgba(255, 253, 248, 0.36) 0%, rgba(255, 253, 248, 0) 42%, rgba(92, 74, 52, 0.03) 100%);
       border-radius: 1px;
       overflow: hidden;
       transform-origin: 50% 50%;
-      will-change: transform;
       box-shadow:
-        inset 0 0 22px rgba(132, 114, 90, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.6),
         inset 0 0 0 1px rgba(105, 88, 68, 0.14),
-        0 1px 2px rgba(0, 0, 0, 0.42),
-        0 10px 24px rgba(0, 0, 0, 0.34),
-        0 26px 56px -12px rgba(0, 0, 0, 0.58);
+        0 2px 6px rgba(0, 0, 0, 0.34),
+        0 18px 36px -8px rgba(0, 0, 0, 0.52);
       transition:
         transform 760ms var(--ease-paper),
-        box-shadow 760ms var(--ease-paper),
-        filter 760ms var(--ease-paper);
+        background-color 760ms var(--ease-paper);
     }
 
     /* Imperfect organic alignment by cyclic stack rank = (sheetIndex - activeIndex + 4) % 4 */
@@ -741,138 +654,93 @@
     }
 
     .sheet[data-rank="1"] {
+      background-color: var(--paper-rank1);
       transform: rotate(1.8deg) translate3d(6px, 5px, 0) scale(0.985);
       z-index: 30;
       pointer-events: none;
-      filter: brightness(0.982) sepia(0.03);
-      box-shadow:
-        inset 0 0 22px rgba(122, 102, 76, 0.12),
-        inset 0 1px 0 rgba(255, 255, 255, 0.45),
-        inset 0 0 0 1px rgba(105, 88, 68, 0.16),
-        0 2px 4px rgba(0, 0, 0, 0.44),
-        0 12px 26px rgba(0, 0, 0, 0.38),
-        0 26px 54px -12px rgba(0, 0, 0, 0.58);
     }
 
     .sheet[data-rank="2"] {
+      background-color: var(--paper-rank2);
       transform: rotate(-2.1deg) translate3d(-7px, 9px, 0) scale(0.97);
       z-index: 20;
       pointer-events: none;
-      filter: brightness(0.962) sepia(0.045);
     }
 
     .sheet[data-rank="3"] {
+      background-color: var(--paper-rank3);
       transform: rotate(0.9deg) translate3d(4px, 13px, 0) scale(0.955);
       z-index: 10;
       pointer-events: none;
-      filter: brightness(0.942) sepia(0.06);
     }
 
     /* Live tactile drag state */
     .paper-stack .sheet.is-dragging {
       transition: none;
+      will-change: transform;
       cursor: grabbing;
       z-index: 50;
       box-shadow:
-        inset 0 0 22px rgba(132, 114, 90, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.62),
         inset 0 0 0 1px rgba(105, 88, 68, 0.14),
-        0 6px 12px rgba(0, 0, 0, 0.46),
-        0 24px 48px rgba(0, 0, 0, 0.48),
-        0 42px 84px -10px rgba(0, 0, 0, 0.68);
+        0 8px 18px rgba(0, 0, 0, 0.44),
+        0 28px 54px -8px rgba(0, 0, 0, 0.6);
     }
 
     /* Damped elastic spring-back when release < 30% viewport width */
     .paper-stack .sheet.is-springing-back {
       z-index: 45;
-      transition:
-        transform 560ms var(--ease-tactile),
-        box-shadow 560ms var(--ease-paper);
+      transition: transform 560ms var(--ease-tactile);
     }
 
     /* Forward turn Phase 1 (0 -> 440ms): Outgoing sheet lifts and glides smoothly sideways */
     .paper-stack .sheet.is-flipping-out {
       z-index: 50;
+      will-change: transform;
       pointer-events: none;
-      filter: none;
+      background-color: var(--paper-main);
       transform: translate3d(calc(var(--flip-dir, -1) * 104%), -16px, 0) rotate(calc(var(--flip-dir, -1) * 6deg)) scale(1.02);
       box-shadow:
-        inset 0 0 22px rgba(132, 114, 90, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.62),
         inset 0 0 0 1px rgba(105, 88, 68, 0.14),
-        0 10px 20px rgba(0, 0, 0, 0.44),
-        0 28px 56px rgba(0, 0, 0, 0.5),
-        0 46px 88px -12px rgba(0, 0, 0, 0.68);
-      transition:
-        transform 440ms var(--ease-glide),
-        box-shadow 440ms var(--ease-glide);
+        0 10px 22px rgba(0, 0, 0, 0.44),
+        0 30px 58px -10px rgba(0, 0, 0, 0.62);
+      transition: transform 440ms var(--ease-glide);
     }
 
     /* Forward turn Phase 2 (440ms -> 920ms): Drops z-index below stack and tucks under */
     .paper-stack .sheet.is-tucking-under {
       z-index: 5;
+      will-change: transform;
       pointer-events: none;
       transition:
         transform 480ms var(--ease-paper),
-        box-shadow 480ms var(--ease-paper),
-        filter 480ms var(--ease-paper);
+        background-color 480ms var(--ease-paper);
     }
 
     /* Reverse turn Phase 1 (0 -> 440ms): Bottom sheet pulls out smoothly from underneath */
     .paper-stack .sheet.is-pulling-out {
       z-index: 5;
+      will-change: transform;
       pointer-events: none;
-      filter: none;
+      background-color: var(--paper-main);
       transform: translate3d(-104%, -10px, 0) rotate(-5.5deg) scale(0.99);
       transition:
         transform 440ms var(--ease-glide),
-        box-shadow 440ms var(--ease-glide),
-        filter 440ms var(--ease-glide);
+        background-color 440ms var(--ease-glide);
     }
 
     /* Reverse turn Phase 2 (440ms -> 940ms): Rises to top and glides smoothly onto rank 0 */
     .paper-stack .sheet.is-settling-top {
       z-index: 50;
+      will-change: transform;
       pointer-events: none;
       box-shadow:
-        inset 0 0 22px rgba(132, 114, 90, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.62),
         inset 0 0 0 1px rgba(105, 88, 68, 0.14),
-        0 8px 16px rgba(0, 0, 0, 0.44),
-        0 24px 48px rgba(0, 0, 0, 0.46),
-        0 40px 78px -10px rgba(0, 0, 0, 0.65);
-      transition:
-        transform 500ms var(--ease-paper),
-        box-shadow 500ms var(--ease-paper),
-        filter 500ms var(--ease-paper);
-    }
-
-    /* Subtle organic cotton deckle-edge perimeter */
-    .paper-deckle-edge {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 3;
-      opacity: 0.46;
-      mix-blend-mode: multiply;
-    }
-
-    /* Subtle lamp sheen moving smoothly across cotton paper */
-    .paper-light {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 4;
-      mix-blend-mode: soft-light;
-      opacity: 0.36;
-      background: radial-gradient(
-        circle 520px at var(--light-x) var(--light-y),
-        rgba(255, 252, 244, 0.92) 0%,
-        rgba(255, 248, 232, 0.25) 45%,
-        transparent 80%
-      );
+        0 8px 18px rgba(0, 0, 0, 0.42),
+        0 26px 50px -8px rgba(0, 0, 0, 0.58);
+      transition: transform 500ms var(--ease-paper);
     }
 
     /* Minimalist JetBrains Mono page indicator in top-right corner */
@@ -888,7 +756,6 @@
       letter-spacing: 0.16em;
       color: var(--ink-muted);
       opacity: 0.78;
-      mix-blend-mode: multiply;
     }
 
     /* Inner editorial frame (overflow-y: auto fallback for very short screens) */
@@ -917,7 +784,6 @@
       margin: 0 0 clamp(0.65rem, 1.4vh, 0.95rem);
       background-color: var(--burgundy);
       opacity: 0.72;
-      mix-blend-mode: multiply;
     }
 
     .letter-dedication {
@@ -927,7 +793,6 @@
       font-weight: 400;
       font-size: clamp(1.12rem, 2.3vw, 1.28rem);
       color: var(--ink);
-      mix-blend-mode: multiply;
     }
 
     .sheet-flow {
@@ -948,7 +813,6 @@
       font-size: 0.7rem;
       letter-spacing: 0.16em;
       color: var(--burgundy);
-      mix-blend-mode: multiply;
     }
 
     .stanza-body {
@@ -958,11 +822,10 @@
       font-size: clamp(0.96rem, 1.9vw, 1.1rem);
       line-height: 1.78;
       color: var(--ink);
-      mix-blend-mode: multiply;
     }
 
     /* =====================================================================
-       4. TAPED POLAROID PHOTOGRAPH (FOLHA 02, 3/2 FRAME, +/-2.5deg TILT)
+       4. TAPED POLAROID PHOTOGRAPH (FOLHA 02, 3/2 FRAME, +/-2deg TILT)
        ===================================================================== */
     .fragment {
       position: relative;
@@ -972,17 +835,12 @@
       --photo-rx: 0deg;
       --photo-ry: 0deg;
       --photo-rz: 1.1deg;
-      --photo-lx: 50%;
-      --photo-ly: 35%;
-      --photo-sx: 0px;
-      --photo-sy: 7px;
     }
 
     .fragment-print {
       position: relative;
       transform-style: preserve-3d;
       transform: perspective(900px) rotateX(var(--photo-rx)) rotateY(var(--photo-ry)) rotateZ(var(--photo-rz));
-      will-change: transform;
     }
 
     .photo-tape-wrap {
@@ -992,7 +850,6 @@
       transform: translateX(-50%) rotate(2.4deg);
       z-index: 4;
       pointer-events: none;
-      filter: drop-shadow(0 1px 1px rgba(42, 32, 20, 0.16));
     }
 
     .photo-tape {
@@ -1014,7 +871,7 @@
           rgba(229, 217, 188, 0.58) 100%
         );
       border-top: 1px solid rgba(255, 253, 245, 0.45);
-      border-bottom: 1px solid rgba(154, 134, 98, 0.2);
+      border-bottom: 1px solid rgba(154, 134, 98, 0.22);
       clip-path: polygon(
         2% 3%, 97% 1%, 100% 18%, 96% 36%, 99% 54%, 95% 74%, 99% 96%,
         3% 98%, 0% 80%, 4% 61%, 1% 42%, 4% 21%
@@ -1027,9 +884,8 @@
       padding: 10px 10px 14px;
       border: 1px solid rgba(92, 78, 60, 0.14);
       box-shadow:
-        0 1px 1px rgba(30, 24, 18, 0.18),
-        var(--photo-sx) var(--photo-sy) 18px -6px rgba(30, 24, 18, 0.24);
-      transition: box-shadow 380ms var(--ease-paper);
+        0 2px 4px rgba(30, 24, 18, 0.16),
+        0 8px 18px -6px rgba(30, 24, 18, 0.22);
     }
 
     .photo-plate {
@@ -1086,23 +942,6 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      filter: sepia(0.14) contrast(0.95) brightness(0.98) saturate(0.88);
-    }
-
-    /* Moving light sheen over Polaroid print */
-    .photo-sheen {
-      position: absolute;
-      inset: 0;
-      z-index: 3;
-      pointer-events: none;
-      mix-blend-mode: soft-light;
-      opacity: 0.55;
-      background: radial-gradient(
-        circle 210px at var(--photo-lx) var(--photo-ly),
-        rgba(255, 250, 238, 0.72) 0%,
-        rgba(255, 245, 224, 0.16) 45%,
-        transparent 75%
-      );
     }
 
     .fragment-caption {
@@ -1113,7 +952,6 @@
       font-size: 0.68rem;
       letter-spacing: 0.08em;
       color: var(--ink-muted);
-      mix-blend-mode: multiply;
     }
 
     /* =====================================================================
@@ -1135,7 +973,6 @@
       height: 1px;
       background-color: var(--burgundy);
       opacity: 0.78;
-      mix-blend-mode: multiply;
     }
 
     .signature {
@@ -1145,7 +982,6 @@
       font-size: clamp(1.5rem, 3.4vw, 1.82rem);
       line-height: 1.32;
       color: var(--ink);
-      mix-blend-mode: multiply;
     }
 
     .signature-svg {
@@ -1155,7 +991,6 @@
       height: auto;
       margin-top: -4px;
       overflow: visible;
-      mix-blend-mode: multiply;
     }
 
     .sig-path {
@@ -1198,7 +1033,6 @@
       letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--ink-muted);
-      mix-blend-mode: multiply;
     }
 
     .reread-btn {
@@ -1213,7 +1047,6 @@
       letter-spacing: 0.08em;
       color: var(--burgundy);
       cursor: pointer;
-      mix-blend-mode: multiply;
       transition:
         border-color 280ms var(--ease-paper),
         opacity 280ms var(--ease-paper),
@@ -1277,12 +1110,12 @@
       transition:
         border-color 280ms var(--ease-paper),
         color 280ms var(--ease-paper),
-        opacity 280ms var(--ease-paper),
-        transform 280ms var(--ease-tactile);
+        transform 280ms var(--ease-tactile),
+        opacity 280ms var(--ease-paper);
     }
 
     .desk-arrow:hover:not(:disabled) {
-      border-color: rgba(237, 230, 216, 0.44);
+      border-color: rgba(237, 230, 216, 0.48);
       color: #F4EFE6;
       transform: translateY(-1px);
     }
@@ -1314,7 +1147,7 @@
     }
 
     /* =====================================================================
-       7. RESPONSIVE MOBILE (<640px) & REDUCED MOTION
+       7. RESPONSIVE MOBILE (<640px)
        ===================================================================== */
     @media (max-width: 639px) {
       #letter-stage {
@@ -1403,51 +1236,15 @@
   </style>
 </head>
 <body>
-  <svg class="svg-defs" aria-hidden="true" focusable="false">
-    <defs>
-      <filter id="desk-noise-filter" x="0%" y="0%" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch" />
-        <feColorMatrix type="saturate" values="0" />
-      </filter>
-
-      <filter id="cotton-fiber-filter" x="0%" y="0%" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="4" stitchTiles="stitch" result="noise" />
-        <feDiffuseLighting in="noise" lighting-color="#FFFDF8" surfaceScale="1.15">
-          <feDistantLight azimuth="45" elevation="58" />
-        </feDiffuseLighting>
-      </filter>
-
-      <pattern id="cotton-fiber-pattern" width="256" height="256" patternUnits="userSpaceOnUse">
-        <rect width="256" height="256" fill="#FFFFFF" filter="url(#cotton-fiber-filter)" />
-      </pattern>
-
-      <filter id="paper-edge-filter" x="-2%" y="-2%" width="104%" height="104%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="7" result="edgeNoise" />
-        <feDisplacementMap in="SourceGraphic" in2="edgeNoise" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </defs>
-  </svg>
-
   <div class="desk-light" aria-hidden="true"></div>
-
-  <svg class="desk-grain" aria-hidden="true" focusable="false">
-    <rect width="100%" height="100%" filter="url(#desk-noise-filter)" />
-  </svg>
 
   <main id="cover">
     <div id="envelope-stage">
       <div class="envelope">
-        <div class="envelope-interior" aria-hidden="true">
-          <svg class="paper-fiber" aria-hidden="true" focusable="false">
-            <rect width="100%" height="100%" fill="url(#cotton-fiber-pattern)" />
-          </svg>
-        </div>
+        <div class="envelope-interior" aria-hidden="true"></div>
 
         <div class="envelope-letter-slot" aria-hidden="true">
           <div class="envelope-letter-preview">
-            <svg class="paper-fiber" aria-hidden="true" focusable="false">
-              <rect width="100%" height="100%" fill="url(#cotton-fiber-pattern)" />
-            </svg>
             <hr class="preview-rule">
             <p class="preview-dedication">Para Amozinho,</p>
             <div class="preview-lines">
@@ -1460,26 +1257,13 @@
         </div>
 
         <div class="envelope-body" aria-hidden="true">
-          <svg class="paper-fiber" aria-hidden="true" focusable="false">
-            <rect width="100%" height="100%" fill="url(#cotton-fiber-pattern)" />
-          </svg>
-
-          <div class="envelope-flap-left-wrap">
-            <div class="envelope-flap-left"></div>
-          </div>
-          <div class="envelope-flap-right-wrap">
-            <div class="envelope-flap-right"></div>
-          </div>
-          <div class="envelope-flap-bottom-wrap">
-            <div class="envelope-flap-bottom"></div>
-          </div>
+          <div class="envelope-flap-left"></div>
+          <div class="envelope-flap-right"></div>
+          <div class="envelope-flap-bottom"></div>
         </div>
 
         <div class="envelope-flap-top-wrap">
           <div class="envelope-flap-front">
-            <svg class="paper-fiber" aria-hidden="true" focusable="false">
-              <rect width="100%" height="100%" fill="url(#cotton-fiber-pattern)" />
-            </svg>
             <div class="envelope-meta">
               <!-- personalize: data da capa -->
               <p class="cover-date">08 · XII · 2026</p>
@@ -1488,15 +1272,10 @@
             </div>
           </div>
 
-          <div class="envelope-flap-back" aria-hidden="true">
-            <svg class="paper-fiber" aria-hidden="true" focusable="false">
-              <rect width="100%" height="100%" fill="url(#cotton-fiber-pattern)" />
-            </svg>
-          </div>
+          <div class="envelope-flap-back" aria-hidden="true"></div>
         </div>
 
         <button type="button" class="wax-seal-btn" id="open-letter" aria-label="Romper selo de cera e abrir a carta">
-          <span class="wax-light-sheen" aria-hidden="true"></span>
           <span class="wax-glint-wrap" aria-hidden="true"><span class="wax-glint"></span></span>
           <svg class="wax-seal-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
             <defs>
@@ -1575,13 +1354,6 @@
     <div class="paper-stack" role="region" aria-roledescription="maço de folhas" aria-label="Carta em quatro folhas">
       <!-- Folha 01 (01 / 04) -->
       <article class="sheet" data-sheet="0" data-rank="0" aria-label="Folha 01 de 04">
-        <svg class="paper-fiber" aria-hidden="true" focusable="false">
-          <rect width="100%" height="100%" fill="url(#cotton-fiber-pattern)" />
-        </svg>
-        <svg class="paper-deckle-edge" aria-hidden="true" focusable="false">
-          <rect x="0.25%" y="0.1%" width="99.5%" height="99.8%" fill="none" stroke="rgba(122, 102, 78, 0.34)" stroke-width="2.5" filter="url(#paper-edge-filter)" />
-        </svg>
-        <div class="paper-light" aria-hidden="true"></div>
         <span class="sheet-page-num" aria-hidden="true">01 / 04</span>
 
         <div class="sheet-inner">
@@ -1623,13 +1395,6 @@
 
       <!-- Folha 02 (02 / 04) -->
       <article class="sheet" data-sheet="1" data-rank="1" aria-label="Folha 02 de 04" aria-hidden="true">
-        <svg class="paper-fiber" aria-hidden="true" focusable="false">
-          <rect width="100%" height="100%" fill="url(#cotton-fiber-pattern)" />
-        </svg>
-        <svg class="paper-deckle-edge" aria-hidden="true" focusable="false">
-          <rect x="0.25%" y="0.1%" width="99.5%" height="99.8%" fill="none" stroke="rgba(122, 102, 78, 0.34)" stroke-width="2.5" filter="url(#paper-edge-filter)" />
-        </svg>
-        <div class="paper-light" aria-hidden="true"></div>
         <span class="sheet-page-num" aria-hidden="true">02 / 04</span>
 
         <div class="sheet-inner">
@@ -1657,12 +1422,11 @@
                     <span class="photo-hint">fotografia · substitua no HTML</span>
                     <!-- personalize: substitua o src pela sua fotografia 01 -->
                     <img
-                      src="https://images.unsplash.com/photo-1738099170858-4b2fa8f22a9a?auto=format&fit=crop&w=900&q=80"
+                      src="https://images.unsplash.com/photo-1738099170858-4b2fa8f22a9a?auto=format&fit=crop&w=700&q=75"
                       alt="Abajur aceso sobre mesa próxima à janela ao entardecer"
                       decoding="async"
                       onerror="this.style.display='none'"
                     >
-                    <div class="photo-sheen" aria-hidden="true"></div>
                   </div>
                   <!-- personalize: legenda da foto 01 -->
                   <figcaption class="fragment-caption">fig. 01 — [data ou lugar]</figcaption>
@@ -1675,13 +1439,6 @@
 
       <!-- Folha 03 (03 / 04) -->
       <article class="sheet" data-sheet="2" data-rank="2" aria-label="Folha 03 de 04" aria-hidden="true">
-        <svg class="paper-fiber" aria-hidden="true" focusable="false">
-          <rect width="100%" height="100%" fill="url(#cotton-fiber-pattern)" />
-        </svg>
-        <svg class="paper-deckle-edge" aria-hidden="true" focusable="false">
-          <rect x="0.25%" y="0.1%" width="99.5%" height="99.8%" fill="none" stroke="rgba(122, 102, 78, 0.34)" stroke-width="2.5" filter="url(#paper-edge-filter)" />
-        </svg>
-        <div class="paper-light" aria-hidden="true"></div>
         <span class="sheet-page-num" aria-hidden="true">03 / 04</span>
 
         <div class="sheet-inner">
@@ -1718,13 +1475,6 @@
 
       <!-- Folha 04 (04 / 04) -->
       <article class="sheet" data-sheet="3" data-rank="3" aria-label="Folha 04 de 04" aria-hidden="true">
-        <svg class="paper-fiber" aria-hidden="true" focusable="false">
-          <rect width="100%" height="100%" fill="url(#cotton-fiber-pattern)" />
-        </svg>
-        <svg class="paper-deckle-edge" aria-hidden="true" focusable="false">
-          <rect x="0.25%" y="0.1%" width="99.5%" height="99.8%" fill="none" stroke="rgba(122, 102, 78, 0.34)" stroke-width="2.5" filter="url(#paper-edge-filter)" />
-        </svg>
-        <div class="paper-light" aria-hidden="true"></div>
         <span class="sheet-page-num" aria-hidden="true">04 / 04</span>
 
         <div class="sheet-inner">
@@ -1803,7 +1553,7 @@
       var liveStatus = document.getElementById('sheet-live-status');
       var signatureSvg = letterStage ? letterStage.querySelector('.signature-svg') : null;
       var sigPaths = signatureSvg ? Array.prototype.slice.call(signatureSvg.querySelectorAll('.sig-path')) : [];
-      var fragments = letterStage ? Array.prototype.slice.call(letterStage.querySelectorAll('.fragment')) : [];
+      var fragment = letterStage ? letterStage.querySelector('.fragment') : null;
 
       if (!cover || !envelopeStage || !openButton || !letterStage || !paperStack || sheets.length !== 4) {
         return;
@@ -1877,24 +1627,18 @@
       resetSignatureStroke();
 
       /* =====================================================================
-         Reactive 3D Tilt & Lighting (+/-2.5deg max) via requestAnimationFrame
+         GPU-Only Transform Parallax (Envelope when closed, Polaroid on Folha 02)
          ===================================================================== */
       var targetX = 0;
       var targetY = 0;
       var currentX = 0;
       var currentY = 0;
+      var photoTx = 0;
+      var photoTy = 0;
+      var photoCx = 0;
+      var photoCy = 0;
+      var photoHovered = false;
       var rafId = null;
-
-      var photoStates = fragments.map(function (el) {
-        return {
-          el: el,
-          tx: 0,
-          ty: 0,
-          cx: 0,
-          cy: 0,
-          hovered: false
-        };
-      });
 
       function clamp(val, min, max) {
         return Math.max(min, Math.min(max, val));
@@ -1903,46 +1647,26 @@
       function tickParallax() {
         var needsMore = false;
 
-        currentX += (targetX - currentX) * 0.06;
-        currentY += (targetY - currentY) * 0.06;
-
-        root.style.setProperty('--light-x', (50 + currentX * 5).toFixed(2) + '%');
-        root.style.setProperty('--light-y', (42 + currentY * 4.5).toFixed(2) + '%');
-        root.style.setProperty('--wax-lx', (38 + currentX * 14).toFixed(2) + '%');
-        root.style.setProperty('--wax-ly', (32 + currentY * 12).toFixed(2) + '%');
-        root.style.setProperty('--env-sx', (-currentX * 6).toFixed(2) + 'px');
-        root.style.setProperty('--env-sy', (14 - currentY * 5).toFixed(2) + 'px');
-
-        if (!isOpening) {
+        if (!cover.hidden && !isOpening) {
+          currentX += (targetX - currentX) * 0.06;
+          currentY += (targetY - currentY) * 0.06;
           root.style.setProperty('--tilt-x', clamp(-currentY * 1.8, -1.8, 1.8).toFixed(3) + 'deg');
           root.style.setProperty('--tilt-y', clamp(currentX * 1.8, -1.8, 1.8).toFixed(3) + 'deg');
-        } else {
-          root.style.setProperty('--tilt-x', '0deg');
-          root.style.setProperty('--tilt-y', '0deg');
+
+          if (Math.abs(targetX - currentX) > 0.002 || Math.abs(targetY - currentY) > 0.002) {
+            needsMore = true;
+          }
         }
 
-        if (Math.abs(targetX - currentX) > 0.002 || Math.abs(targetY - currentY) > 0.002) {
-          needsMore = true;
-        }
+        if (isLetterReady && activeIndex === 1 && fragment) {
+          photoCx += (photoTx - photoCx) * 0.07;
+          photoCy += (photoTy - photoCy) * 0.07;
+          fragment.style.setProperty('--photo-rx', clamp(-photoCy * 2.0, -2.0, 2.0).toFixed(3) + 'deg');
+          fragment.style.setProperty('--photo-ry', clamp(photoCx * 2.0, -2.0, 2.0).toFixed(3) + 'deg');
 
-        if (isLetterReady) {
-          photoStates.forEach(function (st) {
-            st.cx += (st.tx - st.cx) * 0.07;
-            st.cy += (st.ty - st.cy) * 0.07;
-
-            var rx = clamp(-st.cy * 2.0, -2.0, 2.0);
-            var ry = clamp(st.cx * 2.0, -2.0, 2.0);
-            st.el.style.setProperty('--photo-rx', rx.toFixed(3) + 'deg');
-            st.el.style.setProperty('--photo-ry', ry.toFixed(3) + 'deg');
-            st.el.style.setProperty('--photo-lx', (50 + st.cx * 28).toFixed(2) + '%');
-            st.el.style.setProperty('--photo-ly', (35 + st.cy * 24).toFixed(2) + '%');
-            st.el.style.setProperty('--photo-sx', (-st.cx * 5).toFixed(2) + 'px');
-            st.el.style.setProperty('--photo-sy', (7 - st.cy * 4).toFixed(2) + 'px');
-
-            if (Math.abs(st.tx - st.cx) > 0.002 || Math.abs(st.ty - st.cy) > 0.002) {
-              needsMore = true;
-            }
-          });
+          if (Math.abs(photoTx - photoCx) > 0.002 || Math.abs(photoTy - photoCy) > 0.002) {
+            needsMore = true;
+          }
         }
 
         if (needsMore) {
@@ -1959,47 +1683,51 @@
         rafId = requestAnimationFrame(tickParallax);
       }
 
-      function handleGlobalPointer(event) {
-        if (event.pointerType === 'touch') {
-          return;
-        }
-        var w = window.innerWidth || 1;
-        var h = window.innerHeight || 1;
-        targetX = clamp((event.clientX / w - 0.5) * 2, -1, 1);
-        targetY = clamp((event.clientY / h - 0.5) * 2, -1, 1);
-        requestParallaxTick();
+      window.addEventListener(
+        'pointermove',
+        function (event) {
+          if (event.pointerType === 'touch' || cover.hidden || isOpening) {
+            return;
+          }
+          var w = window.innerWidth || 1;
+          var h = window.innerHeight || 1;
+          targetX = clamp((event.clientX / w - 0.5) * 2, -1, 1);
+          targetY = clamp((event.clientY / h - 0.5) * 2, -1, 1);
+          requestParallaxTick();
+        },
+        { passive: true }
+      );
+
+      if (fragment) {
+        fragment.addEventListener(
+          'pointermove',
+          function (event) {
+            if (event.pointerType === 'touch' || !isLetterReady || activeIndex !== 1) {
+              return;
+            }
+            var rect = fragment.getBoundingClientRect();
+            if (!rect.width || !rect.height) {
+              return;
+            }
+            photoHovered = true;
+            photoTx = clamp(((event.clientX - rect.left) / rect.width - 0.5) * 2, -1, 1);
+            photoTy = clamp(((event.clientY - rect.top) / rect.height - 0.5) * 2, -1, 1);
+            requestParallaxTick();
+          },
+          { passive: true }
+        );
+
+        fragment.addEventListener(
+          'pointerleave',
+          function () {
+            photoHovered = false;
+            photoTx = 0;
+            photoTy = 0;
+            requestParallaxTick();
+          },
+          { passive: true }
+        );
       }
-
-      window.addEventListener('pointermove', handleGlobalPointer, { passive: true });
-      window.addEventListener('mousemove', handleGlobalPointer, { passive: true });
-
-      photoStates.forEach(function (st) {
-        function onLocalMove(event) {
-          if (event.pointerType === 'touch') {
-            return;
-          }
-          var rect = st.el.getBoundingClientRect();
-          if (!rect.width || !rect.height) {
-            return;
-          }
-          st.hovered = true;
-          st.tx = clamp(((event.clientX - rect.left) / rect.width - 0.5) * 2, -1, 1);
-          st.ty = clamp(((event.clientY - rect.top) / rect.height - 0.5) * 2, -1, 1);
-          requestParallaxTick();
-        }
-
-        function onLocalLeave() {
-          st.hovered = false;
-          st.tx = 0;
-          st.ty = 0;
-          requestParallaxTick();
-        }
-
-        st.el.addEventListener('pointermove', onLocalMove, { passive: true });
-        st.el.addEventListener('mousemove', onLocalMove, { passive: true });
-        st.el.addEventListener('pointerleave', onLocalLeave, { passive: true });
-        st.el.addEventListener('mouseleave', onLocalLeave, { passive: true });
-      });
 
       window.addEventListener(
         'deviceorientation',
@@ -2009,15 +1737,15 @@
           }
           var gx = clamp(event.gamma / 24, -1, 1);
           var gy = clamp((event.beta - 45) / 24, -1, 1);
-          targetX = gx;
-          targetY = gy;
-          photoStates.forEach(function (st) {
-            if (!st.hovered) {
-              st.tx = gx;
-              st.ty = gy;
-            }
-          });
-          requestParallaxTick();
+          if (!cover.hidden && !isOpening) {
+            targetX = gx;
+            targetY = gy;
+            requestParallaxTick();
+          } else if (isLetterReady && activeIndex === 1 && !photoHovered) {
+            photoTx = gx;
+            photoTy = gy;
+            requestParallaxTick();
+          }
         },
         { passive: true }
       );
@@ -2084,7 +1812,6 @@
 
         activeIndex = nextIndex;
 
-        /* Slight stagger so stack floats up smoothly as top sheet clears */
         setTimeout(function () {
           syncStackUI();
         }, 60);
@@ -2323,30 +2050,25 @@
       });
 
       /* =====================================================================
-         4-Act Opening Trigger (~1.9s total envelope -> stacked sheets transition)
+         4-Act Opening Trigger (~2.4s total envelope -> stacked sheets transition)
          ===================================================================== */
-      function mountLetterStage(immediate) {
-        if (!immediate) {
-          letterStage.classList.add('is-unfolding');
-        }
+      function mountLetterStage() {
+        letterStage.classList.add('is-unfolding');
         letterStage.hidden = false;
         letterStage.removeAttribute('aria-hidden');
         window.scrollTo(0, 0);
 
-        if (!immediate) {
+        requestAnimationFrame(function () {
           requestAnimationFrame(function () {
-            requestAnimationFrame(function () {
-              letterStage.classList.remove('is-unfolding');
-            });
+            letterStage.classList.remove('is-unfolding');
           });
-        } else {
-          isLetterReady = true;
-        }
+        });
       }
 
       function finalizeCoverDismissal() {
         cover.hidden = true;
         cover.setAttribute('aria-hidden', 'true');
+        document.body.classList.add('is-reading');
         isLetterReady = true;
 
         try {
@@ -2389,7 +2111,7 @@
 
         setTimeout(function () {
           cover.classList.add('is-leaving');
-          mountLetterStage(false);
+          mountLetterStage();
         }, 1350);
 
         setTimeout(function () {
